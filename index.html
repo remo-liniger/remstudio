@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Remo Liniger – Fight Card</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+  /* GT Standard: Web-Dateien später in fonts/ legen und hier einbinden (siehe CLAUDE.md).
+     Bis dahin: lokal installierte GT-Schrift, sonst Inter Tight als Ersatz. */
+  :root{
+    --bg:#0a0a0a;--fg:#f2f0eb;--dim:#77746f;--red:#e1251b;--blue:#2a4bd7;
+    --display:'GT Standard Display','GT Standard','Inter Tight','Helvetica Neue',Arial,sans-serif;
+    --text:'GT Standard','Inter Tight','Helvetica Neue',Arial,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{background:var(--bg);color:var(--fg)}
+  body{font-family:var(--text);font-size:13px;letter-spacing:.01em;overflow-x:hidden;font-variant-numeric:tabular-nums}
+  .disp{font-family:var(--display);font-weight:700;text-transform:uppercase;letter-spacing:-.035em;line-height:.88}
+  a{color:inherit;text-decoration:none}
+
+  /* HUD */
+  .hud{position:fixed;top:0;left:0;right:0;z-index:20;display:flex;justify-content:space-between;align-items:center;padding:18px 24px;mix-blend-mode:difference;pointer-events:none}
+  .hud a{pointer-events:auto}
+  .hud .clock{display:flex;gap:18px;align-items:baseline}
+  .hud .t{font-family:var(--display);font-weight:700;font-size:44px;letter-spacing:-.02em;min-width:3.2ch}
+  .bell{position:fixed;inset:0;z-index:30;background:var(--red);opacity:0;pointer-events:none;transition:opacity .5s}
+  .bell.on{opacity:.18;transition:none}
+
+  /* Ropes (Startseite + Archiv) */
+  .ropes{display:grid;gap:14px}
+  .ropes i{display:block;height:3px;background:var(--red);opacity:.9}
+  .ropes i:nth-child(2){background:#ddd}
+  .ropes i:nth-child(3){background:var(--blue)}
+
+  /* Archiv / Fight Card */
+  .arch{min-height:100svh;padding:90px 24px 40px;display:flex;flex-direction:column}
+  .arch h1{font-size:clamp(56px,11vw,170px)}
+  .arch .ropes{margin:28px 0 36px}
+  .card{list-style:none;border-bottom:1px solid #262626}
+  .row{display:grid;grid-template-columns:3.4ch 10.6ch 1fr;align-items:baseline;gap:0 24px;padding:24px 0;font-size:clamp(20px,2.6vw,40px);border-top:1px solid #262626;transition:opacity .2s}
+  .row .n,.row .d{color:#8d8982;transition:color .2s;letter-spacing:-.01em}
+  .row .ttl{font-size:clamp(34px,6.5vw,100px)}
+  .row .th{display:none}
+  .card:hover .row{opacity:.3}
+  .card .row:hover{opacity:1}
+  .row:hover .n{color:var(--red)}
+  .row.soon{opacity:.35;pointer-events:none}
+  .peek{position:fixed;top:0;left:0;z-index:15;width:min(30vw,440px);pointer-events:none;opacity:0;transition:opacity .15s}
+  .peek.on{opacity:1}
+  .peek img{display:block;width:100%;height:auto}
+
+  /* Event: Startseite */
+  .intro{min-height:100svh;display:flex;flex-direction:column;justify-content:flex-end;padding:24px;position:relative}
+  .intro h1{font-size:clamp(64px,13.5vw,300px)}
+  .intro h1 span{color:var(--red)}
+  .intro .ropes{position:absolute;top:22%;left:0;right:0}
+
+  /* Runden */
+  .round{position:relative}
+  .sticky{position:sticky;top:0;height:100svh;overflow:hidden;display:flex;flex-direction:column}
+  .rhead{padding:70px 24px 14px;flex:none}
+  .rhead .no{font-size:clamp(56px,10vw,140px)}
+  .rhead .no em{font-style:normal;color:var(--red)}
+  .track{flex:1;display:flex;gap:2vw;padding:0 24px 24px;align-items:center;will-change:transform;min-height:0}
+  .shot{flex:none;height:100%;max-height:calc(100svh - 250px);display:flex;flex-direction:column;cursor:zoom-in}
+  .shot img{height:calc(100% - 34px);width:auto;display:block;background:#151515;object-fit:cover}
+  .cap{display:flex;gap:16px;padding-top:8px;color:var(--dim);white-space:nowrap}
+  .cap b{color:var(--fg);font-weight:400}
+  .endcard{flex:none;width:min(60vw,520px);height:100%;display:flex;flex-direction:column;justify-content:center;padding-left:4vw}
+  .endcard .disp{font-size:clamp(48px,8vw,120px);color:var(--red)}
+
+  /* Outro */
+  .outro{min-height:80svh;padding:24px;display:flex;flex-direction:column;justify-content:space-between;border-top:1px solid #222}
+  .outro h2{font-size:clamp(60px,14vw,220px);margin-top:12vh}
+  .outro .row2{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;color:var(--dim)}
+  .outro .row2 a:hover{color:var(--fg)}
+
+  /* Lightbox */
+  .lb{position:fixed;inset:0;z-index:40;background:rgba(5,5,5,.97);display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;padding:56px 20px 20px;cursor:zoom-out}
+  .lb.open{display:flex}
+  .lb img{max-width:100%;max-height:calc(100svh - 120px);object-fit:contain}
+  .lb button{position:absolute;top:50%;background:none;border:0;color:var(--fg);font:inherit;font-size:28px;padding:20px;cursor:pointer}
+  .lb .prev{left:4px}.lb .next{right:4px}
+  .lb .x{top:10px;right:10px;font-size:13px}
+
+  @media (hover:none){
+    .peek{display:none}
+    .row .th{display:block;grid-column:1/-1;width:100%;height:170px;object-fit:cover;margin-top:6px}
+  }
+  @media (max-width:700px){
+    .hud{padding:14px 16px}
+    .hud .t{font-size:34px}
+    .arch{padding:76px 16px 32px}
+    .row{grid-template-columns:3.2ch 1fr;gap:8px 14px;font-size:20px}
+    .row .ttl{grid-column:2}
+    .row .d{grid-column:2;grid-row:2}
+    .rhead{padding-top:64px}
+    .shot{max-height:calc(100svh - 210px)}
+  }
+  @media (prefers-reduced-motion:reduce){.bell{display:none}}
+</style>
+</head>
+<body>
+
+<div class="bell" id="bell"></div>
+<div class="hud">
+  <a href="#archiv">REMO LINIGER</a>
+  <div class="clock" id="clock"></div>
+</div>
+
+<div id="view"></div>
+<div class="peek" id="peek"><img alt=""></div>
+
+<div class="lb" id="lb">
+  <button class="x" data-a="close">✕</button>
+  <button class="prev" data-a="prev">←</button>
+  <img id="lbimg" alt="">
+  <div class="cap" id="lbcap"></div>
+  <button class="next" data-a="next">→</button>
+</div>
+
+<script>
+/* Events: neuen Event = neuen Eintrag in EVENTS. Bilder pro Runde: f = Dateiname in img/, iso, mm. */
+const EVENTS = [
+  { id:'boxmeeting-bern', title:['Boxmeeting','Bern'], date:'24.10.2026', cover:'cover-boxmeeting-bern',
+    rounds:[
+      [
+        {f:"8E7A5625", iso:8000, sh:1000, mm:25},
+        {f:"8E7A5958", iso:10000, sh:800, mm:19},
+        {f:"8E7A6600", iso:10000, sh:800, mm:21},
+        {f:"8E7A7328", iso:10000, sh:800, mm:18},
+        {f:"8E7A7892", iso:10000, sh:800, mm:18},
+        {f:"8E7A8170", iso:8000, sh:800, mm:29},
+        {f:"8E7A8603", iso:10000, sh:800, mm:28},
+        {f:"8E7A9006", iso:10000, sh:800, mm:22},
+        {f:"8E7A9238", iso:10000, sh:800, mm:21},
+        {f:"8E7A9404", iso:12800, sh:800, mm:27},
+        {f:"8E7A9675", iso:8000, sh:800, mm:20},
+        {f:"8E7A0032", iso:12800, sh:800, mm:36},
+        {f:"8E7A0671", iso:12800, sh:800, mm:18},
+        {f:"8E7A1883", iso:8000, sh:1000, mm:23},
+      ],
+      [
+        {f:"8E7A5803", iso:8000, sh:800, mm:22},
+        {f:"8E7A6473", iso:12800, sh:800, mm:34},
+        {f:"8E7A6817", iso:12800, sh:800, mm:28},
+        {f:"8E7A7590", iso:12800, sh:800, mm:23},
+        {f:"8E7A7919", iso:10000, sh:800, mm:21},
+        {f:"8E7A8502", iso:12800, sh:800, mm:19},
+        {f:"8E7A8629", iso:10000, sh:800, mm:18},
+        {f:"8E7A9106", iso:6400, sh:800, mm:28},
+        {f:"8E7A9328", iso:12800, sh:800, mm:35},
+        {f:"8E7A9574", iso:10000, sh:800, mm:18},
+        {f:"8E7A9727", iso:12800, sh:800, mm:32},
+        {f:"8E7A0114", iso:6400, sh:800, mm:25},
+        {f:"8E7A1505", iso:12800, sh:1000, mm:39},
+        {f:"8E7A1991", iso:12800, sh:1000, mm:18},
+      ],
+      [
+        {f:"8E7A5944", iso:10000, sh:800, mm:18},
+        {f:"8E7A6497", iso:10000, sh:800, mm:18},
+        {f:"8E7A7289", iso:12800, sh:800, mm:18},
+        {f:"8E7A7826", iso:10000, sh:800, mm:23},
+        {f:"8E7A8121", iso:12800, sh:800, mm:40},
+        {f:"8E7A8520", iso:8000, sh:800, mm:19},
+        {f:"8E7A8913", iso:12800, sh:800, mm:25},
+        {f:"8E7A9189", iso:8000, sh:800, mm:18},
+        {f:"8E7A9374", iso:12800, sh:800, mm:25},
+        {f:"8E7A9577", iso:12800, sh:800, mm:18},
+        {f:"8E7A9844", iso:8000, sh:800, mm:23},
+        {f:"8E7A0405", iso:8000, sh:800, mm:18},
+        {f:"8E7A1527", iso:12800, sh:1000, mm:21},
+        {f:"8E7A2115", iso:12800, sh:1000, mm:21},
+      ],
+    ]},
+  { soon:true },
+  { soon:true },
+];
+
+const pad=n=>String(n).padStart(2,'0');
+const settings=s=>`ISO ${s.iso} · f/2.8 · 1/${s.sh} · ${s.mm}mm`;
+const count=e=>e.rounds.flat().length;
+const view=document.getElementById('view'), clock=document.getElementById('clock'), bell=document.getElementById('bell');
+const peek=document.getElementById('peek'), peekImg=peek.querySelector('img');
+let mode='archive', secs=[], all=[], rdEl=null, tEl=null;
+const rung=new Set();
+
+/* ---------- Archiv ---------- */
+function showArchive(){
+  mode='archive'; secs=[]; all=[]; rung.clear();
+  clock.innerHTML='';
+  view.innerHTML=`<section class="arch">
+    <h1 class="disp">Fight<br>Card</h1>
+    <div class="ropes"><i></i><i></i><i></i></div>
+    <ol class="card">${EVENTS.map((e,i)=>`<li>`+(e.soon
+      ? `<div class="row soon"><span class="n">${pad(i+1)}</span><span class="d">—</span><span class="ttl disp">Folgt</span></div>`
+      : `<a class="row" href="#${e.id}" data-cover="img/${e.cover}.jpg"><span class="n">${pad(i+1)}</span><span class="d">${e.date}</span><span class="ttl disp">${e.title.join(' ')}</span><img class="th" src="img/${e.cover}.jpg" alt="" loading="lazy"></a>`)
+      +`</li>`).join('')}</ol>
+  </section>`;
+}
+view.addEventListener('mouseover',e=>{const a=e.target.closest('a.row');if(a){peekImg.src=a.dataset.cover;peek.classList.add('on')}});
+view.addEventListener('mouseout',e=>{if(e.target.closest('a.row')&&!(e.relatedTarget&&e.relatedTarget.closest&&e.relatedTarget.closest('a.row')))peek.classList.remove('on')});
+view.addEventListener('mousemove',e=>{
+  if(!peek.classList.contains('on'))return;
+  const w=peek.offsetWidth,h=peek.offsetHeight;
+  let x=e.clientX+28; if(x+w>innerWidth-16)x=e.clientX-w-28;
+  const y=Math.min(Math.max(16,e.clientY-h/2),innerHeight-h-16);
+  peek.style.transform=`translate(${x}px,${y}px)`;
+});
+
+/* ---------- Event ---------- */
+function showEvent(ev){
+  mode='event'; all=[]; rung.clear(); peek.classList.remove('on');
+  clock.innerHTML='<a href="#archiv">← ARCHIV</a><span id="rd">PRE</span><span class="t" id="t">3:00</span>';
+  rdEl=document.getElementById('rd'); tEl=document.getElementById('t');
+  view.innerHTML=`
+    <section class="intro">
+      <div class="ropes"><i></i><i></i><i></i></div>
+      <h1 class="disp">${ev.title[0]}<br><span>${ev.title.slice(1).join(' ')}</span></h1>
+    </section>
+    <main id="rounds"></main>
+    <section class="outro">
+      <h2 class="disp">Final<br>Bell.</h2>
+      <div class="row2">
+        <span>${ev.title.join(' ')} · ${ev.date}</span>
+        <a href="#archiv">← Archiv</a>
+        <a href="https://remo-liniger.ch">remo-liniger.ch</a>
+        <span>© Remo Liniger</span>
+      </div>
+    </section>`;
+  const main=document.getElementById('rounds');
+  ev.rounds.forEach((shots,ri)=>{
+    const sec=document.createElement('section');
+    sec.className='round';
+    sec.innerHTML=`<div class="sticky">
+        <div class="rhead"><div class="no disp">RD<em>.</em>${pad(ri+1)}</div></div>
+        <div class="track"></div>
+      </div>`;
+    const track=sec.querySelector('.track');
+    shots.forEach(s=>{
+      const idx=all.length; all.push({...s,rd:pad(ri+1)});
+      const el=document.createElement('figure');
+      el.className='shot';
+      el.innerHTML=`<img src="img/${s.f}.jpg" alt="${ev.title.join(' ')} ${pad(idx+1)}" loading="${idx<3?'eager':'lazy'}" decoding="async">
+        <figcaption class="cap"><b>${pad(idx+1)}</b><span>${settings(s)}</span></figcaption>`;
+      el.onclick=()=>openLb(idx);
+      track.appendChild(el);
+    });
+    const end=document.createElement('div');
+    end.className='endcard';
+    end.innerHTML=ri<ev.rounds.length-1?'<div class="disp">Ding<br>Ding.</div>':'<div class="disp">Time.</div>';
+    track.appendChild(end);
+    main.appendChild(sec);
+  });
+  secs=[...document.querySelectorAll('.round')];
+  view.querySelectorAll('.track img').forEach(img=>img.addEventListener('load',layout,{once:true}));
+  layout();
+}
+
+function layout(){
+  if(mode!=='event')return;
+  secs.forEach(s=>{
+    const dist=Math.max(0,s.querySelector('.track').scrollWidth-innerWidth);
+    s.dataset.dist=dist;
+    s.style.height=(dist+innerHeight)+'px';
+  });
+  onScroll();
+}
+function fmt(sec){sec=Math.max(0,Math.round(sec));return Math.floor(sec/60)+':'+pad(sec%60)}
+function ring(){bell.classList.add('on');requestAnimationFrame(()=>requestAnimationFrame(()=>bell.classList.remove('on')))}
+function onScroll(){
+  if(mode!=='event')return;
+  let active=null;
+  secs.forEach((s,i)=>{
+    const dist=+s.dataset.dist, top=s.getBoundingClientRect().top;
+    const p=dist?Math.min(1,Math.max(0,-top/dist)):0;
+    s.querySelector('.track').style.transform=`translate3d(${-p*dist}px,0,0)`;
+    if(top<=innerHeight*.5 && top+s.offsetHeight>innerHeight*.5) active={i,p};
+    if(p>=.999 && !rung.has(i)){rung.add(i);ring()}
+    if(p<.9) rung.delete(i);
+  });
+  if(active){rdEl.textContent='RD.'+pad(active.i+1);tEl.textContent=fmt(180*(1-active.p));}
+  else if(scrollY<innerHeight*.5){rdEl.textContent='PRE';tEl.textContent='3:00';}
+  else{rdEl.textContent='FIN';tEl.textContent='0:00';}
+}
+addEventListener('scroll',onScroll,{passive:true});
+addEventListener('resize',layout);
+
+/* ---------- Lightbox ---------- */
+const lb=document.getElementById('lb'), lbimg=document.getElementById('lbimg'), lbcap=document.getElementById('lbcap');
+let cur=0;
+function openLb(i){cur=(i+all.length)%all.length;const s=all[cur];lbimg.src=`img/${s.f}.jpg`;
+  lbcap.innerHTML=`<b>${pad(cur+1)}</b><span>${settings(s)}</span>`;lb.classList.add('open')}
+lb.addEventListener('click',e=>{const a=e.target.dataset.a;
+  if(a==='prev')openLb(cur-1);else if(a==='next')openLb(cur+1);else if(e.target!==lbimg)lb.classList.remove('open');});
+addEventListener('keydown',e=>{if(!lb.classList.contains('open'))return;
+  if(e.key==='Escape')lb.classList.remove('open');if(e.key==='ArrowRight')openLb(cur+1);if(e.key==='ArrowLeft')openLb(cur-1);});
+
+/* ---------- Router (#archiv, #boxmeeting-bern) ---------- */
+function route(){
+  lb.classList.remove('open');
+  const ev=EVENTS.find(e=>!e.soon && e.id===location.hash.slice(1));
+  ev?showEvent(ev):showArchive();
+  scrollTo(0,0);
+}
+addEventListener('hashchange',route);
+route();
+</script>
+</body>
+</html>
