@@ -75,6 +75,9 @@
   .rhead .no{font-size:clamp(56px,10vw,140px)}
   .rhead .no em{font-style:normal;color:var(--red)}
   .track{flex:1;display:flex;gap:2vw;padding:0 24px 24px;align-items:center;will-change:transform;min-height:0}
+  .sticky{-webkit-user-select:none;user-select:none}
+  .shot img{-webkit-user-drag:none;user-drag:none}
+  body.drag,body.drag *{cursor:grabbing!important}
   .shot{flex:none;height:100%;max-height:calc(100svh - 250px);display:flex;flex-direction:column;cursor:zoom-in}
   .shot img{height:calc(100% - 34px);width:auto;display:block;background:#151515;object-fit:cover}
   .cap{display:flex;gap:16px;padding-top:8px;color:var(--dim);white-space:nowrap}
@@ -298,6 +301,38 @@ function onScroll(){
 }
 addEventListener('scroll',onScroll,{passive:true});
 addEventListener('resize',layout);
+
+/* Mit der Maus greifen und ziehen: Drag verschiebt die Runde (1 px Drag = 1 px Scroll), mit Nachlauf */
+(()=>{
+  let d=null,v=0,raf=0,dragged=false;
+  addEventListener('pointerdown',e=>{
+    if(mode!=='event'||e.pointerType!=='mouse'||e.button!==0||lb.classList.contains('open'))return;
+    if(!e.target.closest('.sticky'))return;
+    cancelAnimationFrame(raf);
+    d={x:e.clientX,t:performance.now(),moved:0};v=0;
+  });
+  addEventListener('pointermove',e=>{
+    if(!d)return;
+    const now=performance.now(),dx=e.clientX-d.x,dt=Math.max(1,now-d.t);
+    d.x=e.clientX;d.t=now;d.moved+=Math.abs(dx);
+    if(d.moved>6)document.body.classList.add('drag');
+    scrollBy({top:-dx,behavior:'instant'});
+    v=.7*v+.3*(-dx/dt);
+  });
+  const end=()=>{
+    if(!d)return;
+    const moved=d.moved;d=null;
+    document.body.classList.remove('drag');
+    if(moved>6){dragged=true;setTimeout(()=>dragged=false,60);
+      let last=performance.now();
+      const glide=t=>{const dt=t-last;last=t;scrollBy({top:v*dt,behavior:'instant'});v*=Math.pow(.94,dt/16);
+        if(Math.abs(v)>.02)raf=requestAnimationFrame(glide);};
+      if(Math.abs(v)>.05)raf=requestAnimationFrame(glide);
+    }
+  };
+  addEventListener('pointerup',end);addEventListener('pointercancel',end);
+  addEventListener('click',e=>{if(dragged){e.stopPropagation();e.preventDefault();dragged=false}},true);
+})();
 
 /* ---------- Lightbox ---------- */
 const lb=document.getElementById('lb'), lbimg=document.getElementById('lbimg'), lbcap=document.getElementById('lbcap');
